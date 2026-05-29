@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Procesador de Tareos — COMM</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+</head>
+<body>
+
+  <div class="page">
+
+    <header class="app-header">
+      <div class="logo-mark"><img src="imagenes/comm-logo.png" alt="COMM" /></div>
+      <div class="header-text">
+        <h1>Procesador de Tareos</h1>
+        <p>COMM · Sistema de asistencia</p>
+      </div>
+      <button class="btn-gestionar" id="btn-gestionar">⚙ Unidades mineras</button>
+    </header>
+
+    <!-- ── VISTA PRINCIPAL ───────────────────────────────── -->
+    <main class="app-main" id="vista-principal">
+
+      <section class="card">
+        <h2 class="card-title">Configuración</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="unidad">Unidad minera</label>
+            <select id="unidad"></select>
+          </div>
+          <div class="form-group">
+            <label for="mes">Mes</label>
+            <select id="mes">
+              <option value="1">Enero</option>
+              <option value="2">Febrero</option>
+              <option value="3">Marzo</option>
+              <option value="4">Abril</option>
+              <option value="5">Mayo</option>
+              <option value="6">Junio</option>
+              <option value="7">Julio</option>
+              <option value="8">Agosto</option>
+              <option value="9">Septiembre</option>
+              <option value="10">Octubre</option>
+              <option value="11">Noviembre</option>
+              <option value="12">Diciembre</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="anio">Año</label>
+            <input type="number" id="anio" value="2026" min="2020" max="2040" />
+          </div>
+        </div>
+        <div class="horario-badge" id="horario-badge">
+          <span class="badge-dot"></span>
+          <span id="horario-text">—</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title">Archivos de entrada</h2>
+        <div class="files-grid">
+          <div class="form-group">
+            <label>Correo de tareos</label>
+            <label class="file-drop" id="drop-correo" for="input-correo">
+              <div class="file-icon">📄</div>
+              <div class="file-hint">Haz clic o arrastra el archivo</div>
+              <div class="file-name" id="correo-name">Sin archivo seleccionado</div>
+              <input type="file" id="input-correo" accept=".xlsx,.xls" />
+            </label>
+          </div>
+          <div class="form-group">
+            <label>RH NUBE (plantilla)</label>
+            <label class="file-drop" id="drop-rhnube" for="input-rhnube">
+              <div class="file-icon">📋</div>
+              <div class="file-hint">Haz clic o arrastra el archivo</div>
+              <div class="file-name" id="rhnube-name">Sin archivo seleccionado</div>
+              <input type="file" id="input-rhnube" accept=".xlsx,.xls" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <button class="btn-process" id="btn-process" disabled>
+        Procesar archivos
+      </button>
+
+      <section class="card" id="results-card" style="display:none;">
+        <h2 class="card-title">Resultado</h2>
+        <div class="log-box" id="log-box" aria-live="polite"></div>
+
+        <div class="confirm-block" id="confirm-block" style="display:none;" role="alert">
+          <div class="confirm-icon">⚠</div>
+          <div class="confirm-msg" id="confirm-msg"></div>
+          <div class="confirm-actions">
+            <button class="btn-confirm-no"  id="confirm-no">Cancelar proceso</button>
+            <button class="btn-confirm-yes" id="confirm-yes">Continuar de todas formas</button>
+          </div>
+        </div>
+
+        <div class="downloads" id="downloads" style="display:none;">
+          <a class="btn-download" id="dl-dias"  href="#">⬇ DÍAS — TAREO COMM.xlsx</a>
+          <a class="btn-download" id="dl-horas" href="#">⬇ HORAS — TAREO COMM.xlsx</a>
+        </div>
+
+        <button class="btn-nueva" id="btn-nueva" style="display:none;">↩ Reiniciar</button>
+      </section>
+
+      <section class="card report-card" id="report-card" style="display:none;">
+        <h2 class="card-title">
+          <span class="report-title-icon">⚠</span> Reporte de DNIs con problemas
+        </h2>
+        <p class="report-intro">
+          Los siguientes registros requieren revisión. Los DNIs inválidos fueron omitidos
+          del procesamiento; los duplicados se procesaron usando la primera aparición.
+        </p>
+        <div id="report-body"></div>
+      </section>
+
+    </main>
+
+    <!-- ── VISTA GESTIÓN DE UNIDADES ─────────────────────── -->
+    <main class="app-main" id="vista-unidades" style="display:none;">
+
+      <div class="gestion-header">
+        <button class="btn-volver" id="btn-volver">← Volver</button>
+        <h2 class="gestion-titulo">Unidades mineras</h2>
+        <button class="btn-nueva-unidad" id="btn-nueva-unidad">+ Nueva unidad</button>
+      </div>
+
+      <!-- Tabla de unidades -->
+      <section class="card" id="card-tabla-unidades">
+        <div id="tabla-unidades-container"></div>
+      </section>
+
+      <!-- Formulario agregar / editar -->
+      <section class="card" id="card-form-unidad" style="display:none;">
+        <h2 class="card-title" id="form-unidad-titulo">Nueva unidad minera</h2>
+
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="u-nombre">Nombre de la unidad</label>
+          <input type="text" id="u-nombre" placeholder="Ej. YETA NEGRA" />
+          <div class="form-unidad-error" id="form-unidad-error" style="display:none;"></div>
+        </div>
+
+        <div class="horario-grid-label">Horarios de marcación</div>
+        <div class="horario-grid">
+
+          <div class="horario-row">
+            <span class="horario-dia">Lunes – Viernes</span>
+            <input type="time" id="u-lv-entrada" value="07:00" />
+            <span class="horario-sep">a</span>
+            <input type="time" id="u-lv-salida"  value="19:00" />
+          </div>
+
+          <div class="horario-row">
+            <span class="horario-dia">Sábado</span>
+            <input type="time" id="u-sab-entrada" value="07:00" />
+            <span class="horario-sep">a</span>
+            <input type="time" id="u-sab-salida"  value="19:00" />
+            <label class="horario-check">
+              <input type="checkbox" id="u-sab-libre" /> No trabaja
+            </label>
+          </div>
+
+          <div class="horario-row">
+            <span class="horario-dia">Domingo</span>
+            <input type="time" id="u-dom-entrada" value="07:00" />
+            <span class="horario-sep">a</span>
+            <input type="time" id="u-dom-salida"  value="19:00" />
+            <label class="horario-check">
+              <input type="checkbox" id="u-dom-libre" checked /> No trabaja
+            </label>
+          </div>
+
+        </div>
+
+        <div class="form-unidad-error" id="form-unidad-error" style="display:none;"></div>
+
+        <div class="form-unidad-actions">
+          <button class="btn-cancelar-unidad" id="btn-cancelar-unidad">Cancelar</button>
+          <button class="btn-guardar-unidad"  id="btn-guardar-unidad">Guardar unidad</button>
+        </div>
+      </section>
+
+      <!-- Confirmación inline para gestión -->
+      <div class="confirm-block" id="gestion-confirm-block" style="display:none;" role="alert">
+        <div class="confirm-icon">⚠</div>
+        <div class="confirm-msg" id="gestion-confirm-msg"></div>
+        <div class="confirm-actions">
+          <button class="btn-confirm-no"  id="gestion-confirm-no">Cancelar</button>
+          <button class="btn-confirm-yes" id="gestion-confirm-yes">Eliminar</button>
+        </div>
+      </div>
+
+    </main>
+
+    <footer class="app-footer">© 2026 COMM — All Rights Reserved</footer>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
