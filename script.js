@@ -3,7 +3,6 @@
    ============================================================ */
 
 // ── Estado global de unidades ─────────────────────────────────
-// Se carga desde archivo al iniciar (vía Electron IPC)
 let UNIDADES = {};
 
 const NOMBRES_MESES = [
@@ -83,7 +82,7 @@ async function cargarUnidades() {
       NEXA:      { nombre: 'NEXA',      horario: { lunesViernes: { entrada: '07:00', salida: '19:00' }, sabado: { entrada: '07:00', salida: '19:00' }, domingo: null } },
       PODEROSA:  { nombre: 'PODEROSA',  horario: { lunesViernes: { entrada: '07:00', salida: '19:00' }, sabado: { entrada: '07:00', salida: '19:00' }, domingo: null } },
       HUARON:    { nombre: 'HUARÓN',    horario: { lunesViernes: { entrada: '07:00', salida: '19:00' }, sabado: { entrada: '07:00', salida: '19:00' }, domingo: null } },
-      VOLCAN:    { nombre: 'VOLCÁN',    horario: { lunesViernes: { entrada: '07:00', salida: '19:00' }, sabado: { entrada: '07:00', salida: '19:00' }, domingo: null } },
+      VOLCAN:    { nombre: 'VOLCAN',    horario: { lunesViernes: { entrada: '07:00', salida: '19:00' }, sabado: { entrada: '07:00', salida: '19:00' }, domingo: null } },
       CORONA:    { nombre: 'CORONA',    horario: { lunesViernes: { entrada: '07:00', salida: '19:00' }, sabado: { entrada: '07:00', salida: '19:00' }, domingo: null } },
       SAN_GABAN: { nombre: 'SAN GABÁN', horario: { lunesViernes: { entrada: '08:00', salida: '17:00' }, sabado: { entrada: '08:00', salida: '12:00' }, domingo: null } },
     };
@@ -198,7 +197,7 @@ function abrirFormUnidad(clave) {
     const u = UNIDADES[clave];
     const h = u.horario;
     document.getElementById('u-nombre').value = u.nombre;
-    document.getElementById('u-nombre').disabled = true; // no se puede cambiar la clave
+    document.getElementById('u-nombre').disabled = false; // ahora sí se puede corregir el nombre
 
     const lv = h.lunesViernes || { entrada: '07:00', salida: '19:00' };
     document.getElementById('u-lv-entrada').value = lv.entrada;
@@ -264,7 +263,11 @@ async function guardarUnidad() {
   const clave = state.editandoClave ||
     nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_');
 
-  if (!state.editandoClave && UNIDADES[clave]) {
+  const otraUnidadConMismoNombre = Object.entries(UNIDADES).some(
+    ([k, u]) => k !== clave && u.nombre === nombre
+  );
+
+  if ((!state.editandoClave && UNIDADES[clave]) || otraUnidadConMismoNombre) {
     mostrarErrorFormUnidad(`Ya existe una unidad con el nombre "${nombre}".`);
     return;
   }
@@ -411,6 +414,11 @@ async function procesarArchivos() {
   const unidadClave = document.getElementById('unidad').value;
   const mes    = parseInt(document.getElementById('mes').value);
   const anio   = parseInt(document.getElementById('anio').value);
+
+  if (!UNIDADES[unidadClave]) {
+    log('✗ La unidad seleccionada ya no existe (fue eliminada o editada). Vuelve a seleccionarla e inténtalo de nuevo.', 'error');
+    btn.disabled = false; btn.textContent = 'Procesar archivos'; checkReady(); return;
+  }
 
   log(`Unidad: ${UNIDADES[unidadClave]?.nombre || unidadClave} · ${NOMBRES_MESES[mes]} ${anio}`, 'info');
 
